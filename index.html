@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D&D 5e (2024) — Scheda AI Companion</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Cinzel per un tocco dark fantasy moderno -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        accent: 'var(--accent)',
+                        'accent-soft': 'var(--accent-soft)',
+                        'accent-border': 'var(--accent-border)',
+                        surface: 'rgba(20, 22, 28, 0.78)',
+                        'surface-strong': 'rgba(15, 17, 23, 0.92)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Palette dinamica controllata da JavaScript in base alla Specie (D&D 5e 2024) */
+        :root {
+            --accent: #f59e0b;           /* Default: Umano (Oro/Ambra) */
+            --accent-soft: rgba(245, 158, 11, 0.14);
+            --accent-border: rgba(245, 158, 11, 0.35);
+            --bg-tint: rgba(245, 158, 11, 0.08);
+            --bg-tint-2: rgba(180, 83, 9, 0.08);
+        }
+
+        body {
+            background-color: #0b0d12;
+            background-image:
+                radial-gradient(ellipse 80% 50% at 15% -10%, var(--bg-tint), transparent 60%),
+                radial-gradient(ellipse 70% 50% at 85% 110%, var(--bg-tint-2), transparent 60%);
+            background-attachment: fixed;
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            transition: background-image 0.5s ease;
+        }
+
+        .glass {
+            background: linear-gradient(160deg, rgba(24, 28, 38, 0.84), rgba(14, 17, 24, 0.78));
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+        }
+
+        .glass-accent {
+            background: linear-gradient(135deg, rgba(24, 28, 38, 0.9), var(--accent-soft));
+            border: 1px solid var(--accent-border);
+            box-shadow: 0 16px 38px -14px rgba(0, 0, 0, 0.7), 0 0 24px -10px var(--accent-border), inset 0 1px 0 0 rgba(255, 255, 255, 0.09);
+        }
+
+        .btn-accent {
+            background-color: var(--accent);
+            color: #090b0f;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        .btn-accent:hover:not(:disabled) {
+            filter: brightness(1.12);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px -4px var(--accent-border);
+        }
+        .btn-accent:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Scrollbar discreta */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0b0d12; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in {
+            animation: slideUp 0.28s ease-out forwards;
+        }
+
+        .dropzone-active {
+            border-color: var(--accent) !important;
+            background-color: var(--accent-soft) !important;
+        }
+
+        .slot-dot {
+            transition: all 0.15s ease;
+        }
+        .slot-dot.available {
+            background-color: var(--accent);
+            box-shadow: 0 0 10px var(--accent-border);
+            border-color: var(--accent);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-white pb-24 md:pb-12">
+
+    <!-- Container Notifiche Toast -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal Conferma Personalizzato (Mai usare alert/confirm nativi) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="glass rounded-2xl max-w-md w-full p-6 animate-in border border-white/15">
+            <h3 id="confirm-title" class="text-lg font-display font-bold text-white mb-2">Conferma</h3>
+            <p id="confirm-message" class="text-sm text-gray-300 mb-6"></p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2 rounded-xl text-sm font-medium bg-white/10 hover:bg-white/20 text-gray-200 transition">Annulla</button>
+                <button id="confirm-ok" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-500 text-white transition">Conferma</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= SCHERMATA DI ONBOARDING (Quando non c'è personaggio salvato) ================= -->
+    <div id="onboarding-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 hidden">
+        <div class="glass rounded-3xl max-w-2xl w-full p-6 sm:p-10 animate-in relative overflow-hidden">
+            <div class="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-amber-500/10 blur-3xl pointer-events-none"></div>
+
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 mb-4">
+                    <i data-lucide="dices" class="w-8 h-8"></i>
+                </div>
+                <h1 class="font-display text-3xl sm:text-4xl font-bold text-white tracking-wide">
+                    D&amp;D 5e <span class="text-accent">AI Companion</span>
+                </h1>
+            </div>
+
+            <!-- Campo API Key -->
+            <div class="mb-5">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="onboard-api-key" class="text-xs font-semibold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5 text-accent"></i>
+                        API Key Gemini
+                    </label>
+                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer"
+                       class="text-xs text-accent hover:underline flex items-center gap-1">
+                        Chiave API <i data-lucide="external-link" class="w-3 h-3"></i>
+                    </a>
+                </div>
+                <div class="relative">
+                    <input type="password" id="onboard-api-key" placeholder="AIzaSy..."
+                           class="w-full bg-black/45 border border-white/15 rounded-xl px-4 py-3 pr-11 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-accent transition">
+                    <button type="button" onclick="togglePasswordVisibility('onboard-api-key', this)"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white p-1" title="Mostra/Nascondi">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Area Drag & Drop File -->
+            <div id="onboard-dropzone"
+                 class="border-2 border-dashed border-white/20 rounded-2xl p-6 sm:p-8 text-center cursor-pointer hover:border-accent hover:bg-accent-soft/40 transition mb-6">
+                <input type="file" id="onboard-file-input" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt">
+                <div class="flex flex-col items-center">
+                    <div class="w-12 h-12 rounded-xl bg-accent-soft border border-accent-border flex items-center justify-center text-accent mb-3">
+                        <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                    </div>
+                    <p id="onboard-file-label" class="text-sm font-medium text-gray-200">
+                        Carica scheda o <span class="text-accent underline">sfoglia file</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Pulsante Analizza -->
+            <button id="btn-analyze-sheet" onclick="handleAnalyzeFile('onboard')"
+                    class="w-full btn-accent rounded-xl py-3.5 px-6 text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                <span>Crea Scheda</span>
+            </button>
+
+            <!-- Azione secondaria -->
+            <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-center">
+                <button onclick="createBlankCharacter()"
+                        class="text-xs text-gray-300 hover:text-accent underline underline-offset-4 transition font-medium">
+                    Scheda Vuota
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= APPLICAZIONE PRINCIPALE ================= -->
+    <div id="app-screen" class="hidden min-h-screen flex flex-col">
+
+        <!-- Navbar Superiore (Desktop & Header Mobile) -->
+        <header class="sticky top-0 z-30 glass border-b border-white/10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <!-- Logo / Nome -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent-border flex items-center justify-center text-accent shrink-0">
+                        <i data-lucide="shield" class="w-5 h-5"></i>
+                    </div>
+                    <div class="truncate">
+                        <div class="font-display font-bold text-sm sm:text-base text-white truncate" id="nav-char-name">Personaggio</div>
+                        <div class="text-[11px] text-gray-400 truncate" id="nav-char-sub">D&amp;D 5e (2024)</div>
+                    </div>
+                </div>
+
+                <!-- Navigazione Desktop -->
+                <nav class="hidden md:flex items-center gap-1 bg-black/30 p-1 rounded-xl border border-white/10">
+                    <button data-tab="sheet" onclick="switchTab('sheet')" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                        <i data-lucide="user" class="w-4 h-4"></i> Scheda
+                    </button>
+                    <button data-tab="spells" id="nav-spells-desktop" onclick="switchTab('spells')" class="nav-btn hidden px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i> Incantesimi
+                    </button>
+                    <button data-tab="history" onclick="switchTab('history')" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                        <i data-lucide="history" class="w-4 h-4"></i> Storico
+                        <span id="history-badge-desktop" class="text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-gray-300 hidden">0</span>
+                    </button>
+                    <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                        <i data-lucide="settings" class="w-4 h-4"></i> Impostazioni
+                    </button>
+                </nav>
+
+                <!-- Indicatore rapido PF / Specie -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="species-badge" class="text-xs font-medium px-2.5 py-1 rounded-full border border-accent-border bg-accent-soft text-accent">
+                        Umano
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Contenuto Principale -->
+        <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+            <!-- ================= TAB: SCHEDA PRINCIPALE ================= -->
+            <section id="tab-sheet" class="tab-content space-y-6 animate-in">
+
+                <!-- Header Personaggio + Risorse/Competenze + Punti Ferita -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- Identità & Parametri Base -->
+                    <div class="lg:col-span-5 glass-accent rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row gap-5 items-center sm:items-start">
+                        <!-- Avatar Circolare Caricabile -->
+                        <div class="relative group shrink-0">
+                            <input type="file" id="avatar-input" class="hidden" accept="image/*">
+                            <div onclick="document.getElementById('avatar-input').click()"
+                                 class="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-accent overflow-hidden bg-black/50 cursor-pointer flex items-center justify-center shadow-lg relative">
+                                <img id="char-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover hidden">
+                                <div id="char-avatar-placeholder" class="flex flex-col items-center text-gray-400 group-hover:text-accent transition">
+                                    <i data-lucide="camera" class="w-7 h-7"></i>
+                                    <span class="text-[10px] mt-1 font-medium">Foto</span>
+                                </div>
+                                <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-medium">
+                                    Cambia
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dati Anagrafici & Statistiche Rapide -->
+                        <div class="flex-1 w-full text-center sm:text-left min-w-0">
+                            <h1 id="char-name" class="font-display text-2xl sm:text-3xl font-bold text-white truncate">Personaggio</h1>
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-1 text-xs sm:text-sm text-gray-300">
+                                <span id="char-species" class="font-semibold text-accent">Umano</span>
+                                <span>•</span>
+                                <span id="char-class">Guerriero Liv. 1</span>
+                            </div>
+                            <p id="char-alignment-sub" class="text-xs text-gray-400 mt-0.5">Allineamento: Neutrale</p>
+
+                            <div class="grid grid-cols-4 gap-2 mt-4">
+                                <div class="bg-black/40 border border-white/10 rounded-xl p-2 text-center">
+                                    <div class="text-[10px] uppercase tracking-wider text-gray-400">CA</div>
+                                    <div id="stat-ac" class="text-base sm:text-lg font-bold text-white">10</div>
+                                </div>
+                                <button onclick="rollInitiative()" class="bg-black/40 hover:bg-accent-soft border border-white/10 hover:border-accent-border rounded-xl p-2 text-center transition cursor-pointer" title="Clicca per tirare Iniziativa">
+                                    <div class="text-[10px] uppercase tracking-wider text-gray-400">Iniz.</div>
+                                    <div id="stat-init" class="text-base sm:text-lg font-bold text-accent">+0</div>
+                                </button>
+                                <div class="bg-black/40 border border-white/10 rounded-xl p-2 text-center">
+                                    <div class="text-[10px] uppercase tracking-wider text-gray-400">Velocità</div>
+                                    <div id="stat-speed" class="text-base sm:text-lg font-bold text-white">9m</div>
+                                </div>
+                                <div class="bg-black/40 border border-white/10 rounded-xl p-2 text-center">
+                                    <div class="text-[10px] uppercase tracking-wider text-gray-400">Comp.</div>
+                                    <div id="stat-prof" class="text-base sm:text-lg font-bold text-white">+2</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Indicatore Uso Competenze / Risorse in Alto a Destra -->
+                    <div id="resources-section" class="lg:col-span-4 glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
+                                    <i data-lucide="battery-charging" class="w-4 h-4 text-accent"></i>
+                                    Uso Competenze
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="shortRest()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-[11px] font-medium text-gray-200 transition flex items-center gap-1" title="Riposo Breve (ripristina risorse a riposo breve)">
+                                        <i data-lucide="coffee" class="w-3 h-3 text-amber-400"></i> Breve
+                                    </button>
+                                    <button onclick="addCustomResourceQuick()" class="px-2.5 py-1 rounded-lg bg-accent-soft hover:bg-accent/25 border border-accent-border text-[11px] font-semibold text-accent transition flex items-center gap-1" title="Aggiungi indicatore risorsa">
+                                        <i data-lucide="plus" class="w-3 h-3"></i> Risorsa
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="resources-grid" class="space-y-2.5 max-h-48 overflow-y-auto pr-1">
+                                <!-- Generato da JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Indicatore Punti Ferita (PF) -->
+                    <div class="lg:col-span-3 glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
+                                <i data-lucide="heart" class="w-4 h-4 text-rose-500 fill-rose-500/20"></i>
+                                Punti Ferita
+                            </span>
+                            <div class="flex items-center gap-2 text-xs">
+                                <span class="text-gray-400">Temp:</span>
+                                <input type="number" id="hp-temp-input" value="0" min="0" onchange="updateTempHP(this.value)"
+                                       class="w-12 bg-black/50 border border-white/15 rounded-lg px-2 py-0.5 text-center text-sky-400 font-semibold focus:outline-none focus:border-accent">
+                            </div>
+                        </div>
+
+                        <div class="flex items-baseline justify-between mb-2">
+                            <div class="flex items-baseline gap-1.5">
+                                <span id="hp-current" class="text-4xl font-display font-bold text-white">10</span>
+                                <span class="text-lg text-gray-500 font-medium">/ <span id="hp-max">10</span></span>
+                            </div>
+                            <span id="hp-percent-text" class="text-xs font-medium text-emerald-400">100%</span>
+                        </div>
+
+                        <!-- Barra PF -->
+                        <div class="w-full h-3.5 bg-black/60 rounded-full overflow-hidden border border-white/10 mb-4 p-0.5">
+                            <div id="hp-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
+                        </div>
+
+                        <!-- Controlli rapidi PF -->
+                        <div class="grid grid-cols-5 gap-2">
+                            <button onclick="adjustHP(-5)" class="py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-xs font-bold transition">-5</button>
+                            <button onclick="adjustHP(-1)" class="py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/20 text-rose-300 text-xs font-bold transition">-1</button>
+                            <button onclick="adjustHP(1)" class="py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-500/20 text-emerald-300 text-xs font-bold transition">+1</button>
+                            <button onclick="adjustHP(5)" class="py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition">+5</button>
+                            <button onclick="longRest()" class="py-2 rounded-xl bg-accent-soft hover:bg-accent/30 border border-accent-border text-accent text-xs font-bold transition flex items-center justify-center gap-1" title="Riposo Lungo (Recupera tutti i PF e Slot)">
+                                <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONSOLE PROMPT MANUALE AI -->
+                <div class="glass-accent rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="ai-manual-prompt" class="text-xs font-semibold uppercase tracking-wider text-accent flex items-center gap-1.5">
+                            <i data-lucide="wand-2" class="w-4 h-4"></i>
+                            Prompt AI
+                        </label>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text" id="ai-manual-prompt"
+                               onkeydown="if(event.key==='Enter') handleManualAIPrompt()"
+                               placeholder="Danni, cure, nuove armi, evoluzioni, riposo..."
+                               class="flex-1 bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-accent transition">
+                        <button id="btn-manual-ai" onclick="handleManualAIPrompt()"
+                                class="btn-accent rounded-xl px-5 py-3 text-sm flex items-center justify-center gap-2 shrink-0">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>Invia</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Griglia Statistiche e Tiri Salvezza -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="abilities-grid">
+                    <!-- Generato da JS -->
+                </div>
+                <!-- Menu a tendina Abilità / Microcategorie dell'attributo selezionato -->
+                <div id="ability-skills-drawer" class="hidden glass rounded-2xl p-4 sm:p-5 animate-in border border-accent-border">
+                    <!-- Generato da JS -->
+                </div>
+
+                <!-- Azioni di Combattimento (5e 2024: Azione, Azione Bonus, Reazione) -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="glass rounded-2xl p-4 sm:p-5">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-accent mb-3 flex items-center gap-2">
+                            <i data-lucide="swords" class="w-4 h-4"></i> Azione
+                        </h2>
+                        <ul id="actions-list" class="space-y-2.5 text-sm text-gray-200">
+                            <li class="text-gray-500 text-xs italic">Nessuna azione specifica registrata.</li>
+                        </ul>
+                    </div>
+                    <div class="glass rounded-2xl p-4 sm:p-5">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-3 flex items-center gap-2">
+                            <i data-lucide="zap" class="w-4 h-4"></i> Azione Bonus
+                        </h2>
+                        <ul id="bonus-actions-list" class="space-y-2.5 text-sm text-gray-200">
+                            <li class="text-gray-500 text-xs italic">Nessuna azione bonus registrata.</li>
+                        </ul>
+                    </div>
+                    <div class="glass rounded-2xl p-4 sm:p-5">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-3 flex items-center gap-2">
+                            <i data-lucide="shield-alert" class="w-4 h-4"></i> Reazione
+                        </h2>
+                        <ul id="reactions-list" class="space-y-2.5 text-sm text-gray-200">
+                            <li class="text-gray-500 text-xs italic">Nessuna reazione registrata.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Armi & Slot Equipaggiamento con Tiro Dadi Rapido -->
+                <div class="glass rounded-3xl p-5 sm:p-6">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <h2 class="font-display text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="sword" class="w-5 h-5 text-accent"></i>
+                            Armi &amp; Maestrie
+                        </h2>
+                        <button onclick="addCustomWeaponQuick()" class="px-3 py-1.5 rounded-xl bg-accent-soft hover:bg-accent/25 border border-accent-border text-xs font-semibold text-accent transition flex items-center gap-1">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Arma
+                        </button>
+                    </div>
+                    <div id="weapons-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Generato da JS -->
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ================= TAB: INCANTESIMI (Visibile solo se hasSpells === true) ================= -->
+            <section id="tab-spells" class="tab-content hidden space-y-6 animate-in">
+                <div class="glass-accent rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-display text-2xl font-bold text-white flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-6 h-6 text-accent"></i>
+                            Grimorio &amp; Incantesimi
+                        </h2>
+                        <p class="text-xs text-gray-300 mt-1">Caratteristica da incantatore: <span id="spell-ability" class="font-semibold text-accent">INT</span></p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="bg-black/40 border border-white/10 rounded-xl px-4 py-2 text-center">
+                            <div class="text-[10px] uppercase tracking-wider text-gray-400">CD Tiro Salv.</div>
+                            <div id="spell-dc" class="text-xl font-bold text-white">12</div>
+                        </div>
+                        <button onclick="rollSpellAttack()" class="bg-black/40 hover:bg-accent-soft border border-accent-border rounded-xl px-4 py-2 text-center transition">
+                            <div class="text-[10px] uppercase tracking-wider text-gray-400">Att. Inc.</div>
+                            <div id="spell-atk" class="text-xl font-bold text-accent">+4</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Slot Incantesimo -->
+                <div class="glass rounded-2xl p-5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-300 mb-3">Slot Incantesimo</h3>
+                    <div id="spell-slots-container" class="flex flex-wrap gap-3">
+                        <!-- Generato da JS -->
+                    </div>
+                </div>
+
+                <!-- Lista Incantesimi divisa per livello -->
+                <div id="spells-list-container" class="space-y-4">
+                    <!-- Generato da JS -->
+                </div>
+            </section>
+
+            <!-- ================= TAB: STORICO TIRI & LOG AI ================= -->
+            <section id="tab-history" class="tab-content hidden space-y-6 animate-in">
+                <div class="glass rounded-3xl p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                        <h2 class="font-display text-2xl font-bold text-white flex items-center gap-2">
+                            <i data-lucide="history" class="w-6 h-6 text-accent"></i>
+                            Storico
+                        </h2>
+                        <button onclick="confirmClearHistory()" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition self-start sm:self-auto">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i> Svuota
+                        </button>
+                    </div>
+
+                    <div id="history-list" class="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1">
+                        <!-- Generato da JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= TAB: IMPOSTAZIONI / IMPORTA ================= -->
+            <section id="tab-settings" class="tab-content hidden space-y-6 animate-in">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Chiave API & Tema Specie -->
+                    <div class="glass rounded-3xl p-5 sm:p-6 space-y-6">
+                        <div>
+                            <h2 class="font-display text-xl font-bold text-white flex items-center gap-2 mb-4">
+                                <i data-lucide="key-round" class="w-5 h-5 text-accent"></i>
+                                Chiave API Gemini
+                            </h2>
+                            <div class="relative mb-2">
+                                <input type="password" id="settings-api-key" placeholder="AIzaSy..."
+                                       class="w-full bg-black/40 border border-white/15 rounded-xl px-4 py-3 pr-11 text-sm text-white focus:outline-none focus:border-accent">
+                                <button type="button" onclick="togglePasswordVisibility('settings-api-key', this)"
+                                        class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white p-1">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <button onclick="saveApiKeyFromSettings()" class="btn-accent rounded-xl px-4 py-2 text-xs">
+                                Salva Chiave API
+                            </button>
+                        </div>
+
+                        <div class="pt-5 border-t border-white/10">
+                            <h3 class="text-sm font-bold text-white mb-2 flex items-center gap-2">
+                                <i data-lucide="palette" class="w-4 h-4 text-accent"></i>
+                                Specie &amp; Palette
+                            </h3>
+                            <select id="settings-species-select" onchange="changeSpeciesManually(this.value)"
+                                    class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-accent">
+                                <option value="Umano">Umano (Oro / Ambra)</option>
+                                <option value="Elfo">Elfo (Smeraldo Silvano)</option>
+                                <option value="Nano">Nano (Bronzo / Rame)</option>
+                                <option value="Dragonide">Dragonide (Cremisi / Fuoco)</option>
+                                <option value="Tiefling">Tiefling (Viola / Bordeaux Infernale)</option>
+                                <option value="Halfling">Halfling (Verde Salvia / Terracotta)</option>
+                                <option value="Gnomo">Gnomo (Ciano / Turchese Arcano)</option>
+                                <option value="Orco">Orco / Mezzorco (Rosso Sangue / Ardesia)</option>
+                                <option value="Aasimar">Aasimar (Oro Celestiale / Celeste)</option>
+                                <option value="Goliath">Goliath (Grigio Ghiaccio / Acciaio)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Importa nuova scheda / Implementa / Backup JSON -->
+                    <div class="glass rounded-3xl p-5 sm:p-6 space-y-6">
+                        <div>
+                            <h2 class="font-display text-xl font-bold text-white flex items-center gap-2 mb-3">
+                                <i data-lucide="file-up" class="w-5 h-5 text-accent"></i>
+                                Importa Nuova Scheda (PDF/Img)
+                            </h2>
+                            <div id="settings-dropzone"
+                                 class="border-2 border-dashed border-white/20 rounded-2xl p-5 text-center cursor-pointer hover:border-accent/60 hover:bg-white/5 transition mb-3">
+                                <input type="file" id="settings-file-input" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt">
+                                <p id="settings-file-label" class="text-xs text-gray-300">
+                                    Trascina file o <span class="text-accent underline">clicca per selezionare</span>
+                                </p>
+                            </div>
+                            <button id="btn-settings-analyze" onclick="handleAnalyzeFile('settings')"
+                                    class="w-full btn-accent rounded-xl py-2.5 text-sm flex items-center justify-center gap-2">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i> Analizza e Sostituisci Scheda
+                            </button>
+                        </div>
+
+                        <div class="pt-5 border-t border-white/10">
+                            <h2 class="font-display text-xl font-bold text-white flex items-center gap-2 mb-3">
+                                <i data-lucide="file-plus-2" class="w-5 h-5 text-accent"></i>
+                                Implementa Scheda
+                            </h2>
+                            <div id="implement-dropzone"
+                                 class="border-2 border-dashed border-white/20 rounded-2xl p-5 text-center cursor-pointer hover:border-accent hover:bg-accent-soft/40 transition mb-3">
+                                <input type="file" id="implement-file-input" class="hidden" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt">
+                                <p id="implement-file-label" class="text-xs text-gray-300">
+                                    Aggiungi file o <span class="text-accent underline">sfoglia</span>
+                                </p>
+                            </div>
+                            <button id="btn-implement-analyze" onclick="handleImplementFile()"
+                                    class="w-full py-2.5 px-4 rounded-xl bg-accent-soft hover:bg-accent/25 border border-accent-border text-accent font-semibold text-sm flex items-center justify-center gap-2 transition">
+                                <i data-lucide="git-merge" class="w-4 h-4"></i> Implementa
+                            </button>
+                        </div>
+
+                        <div class="pt-5 border-t border-white/10 space-y-3">
+                            <h3 class="text-sm font-bold text-white">Backup &amp; Reset</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="exportJSON()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-white flex items-center gap-1.5 transition">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Esporta JSON
+                                </button>
+                                <label class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-white flex items-center gap-1.5 transition cursor-pointer">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importa JSON
+                                    <input type="file" accept=".json" class="hidden" onchange="importJSON(event)">
+                                </label>
+                                <button onclick="confirmFullReset()" class="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-xs font-medium text-rose-300 flex items-center gap-1.5 transition">
+                                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Reset Completo
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Barra Navigazione Inferiore (Mobile) -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 glass border-t border-white/15 px-2 py-2 flex items-center justify-around">
+            <button data-tab="sheet" onclick="switchTab('sheet')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+                <i data-lucide="user" class="w-5 h-5"></i> Scheda
+            </button>
+            <button data-tab="spells" id="nav-spells-mobile" onclick="switchTab('spells')" class="nav-btn hidden flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+                <i data-lucide="sparkles" class="w-5 h-5"></i> Incant.
+            </button>
+            <button data-tab="history" onclick="switchTab('history')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+                <i data-lucide="history" class="w-5 h-5"></i> Storico
+            </button>
+            <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+                <i data-lucide="settings" class="w-5 h-5"></i> Opzioni
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        /* =====================================================================
+           COSTANTI & STATO GLOBALE
+           ===================================================================== */
+        const STORAGE_KEYS = {
+            API_KEY: 'dnd5e_gemini_api_key',
+            CHARACTER: 'dnd5e_character_data',
+            HISTORY: 'dnd5e_roll_history',
+            AVATAR: 'dnd5e_character_avatar'
+        };
+
+        const SPECIES_PALETTES = {
+            umano:     { accent: '#f59e0b', soft: 'rgba(245, 158, 11, 0.14)', border: 'rgba(245, 158, 11, 0.35)', tint: 'rgba(245, 158, 11, 0.10)', tint2: 'rgba(180, 83, 9, 0.08)' },
+            elfo:      { accent: '#10b981', soft: 'rgba(16, 185, 129, 0.14)', border: 'rgba(16, 185, 129, 0.35)', tint: 'rgba(16, 185, 129, 0.10)', tint2: 'rgba(6, 95, 70, 0.10)' },
+            nano:      { accent: '#d97706', soft: 'rgba(217, 119, 6, 0.15)',  border: 'rgba(217, 119, 6, 0.38)',  tint: 'rgba(180, 83, 9, 0.12)',   tint2: 'rgba(120, 53, 15, 0.12)' },
+            dragonide: { accent: '#ef4444', soft: 'rgba(239, 68, 68, 0.15)',  border: 'rgba(239, 68, 68, 0.38)',  tint: 'rgba(220, 38, 38, 0.12)',  tint2: 'rgba(234, 88, 12, 0.10)' },
+            tiefling:  { accent: '#a855f7', soft: 'rgba(168, 85, 247, 0.15)', border: 'rgba(168, 85, 247, 0.38)', tint: 'rgba(147, 51, 234, 0.12)', tint2: 'rgba(159, 18, 57, 0.12)' },
+            halfling:  { accent: '#84cc16', soft: 'rgba(132, 204, 22, 0.14)', border: 'rgba(132, 204, 22, 0.35)', tint: 'rgba(101, 163, 13, 0.10)', tint2: 'rgba(194, 65, 12, 0.08)' },
+            gnomo:     { accent: '#06b6d4', soft: 'rgba(6, 182, 212, 0.15)',  border: 'rgba(6, 182, 212, 0.38)',  tint: 'rgba(8, 145, 178, 0.12)',  tint2: 'rgba(59, 130, 246, 0.08)' },
+            orco:      { accent: '#dc2626', soft: 'rgba(220, 38, 38, 0.16)',  border: 'rgba(220, 38, 38, 0.40)',  tint: 'rgba(153, 27, 27, 0.14)',  tint2: 'rgba(71, 85, 105, 0.12)' },
+            mezzorco:  { accent: '#dc2626', soft: 'rgba(220, 38, 38, 0.16)',  border: 'rgba(220, 38, 38, 0.40)',  tint: 'rgba(153, 27, 27, 0.14)',  tint2: 'rgba(71, 85, 105, 0.12)' },
+            aasimar:   { accent: '#38bdf8', soft: 'rgba(56, 189, 248, 0.14)', border: 'rgba(56, 189, 248, 0.38)', tint: 'rgba(250, 204, 21, 0.09)', tint2: 'rgba(56, 189, 248, 0.11)' },
+            goliath:   { accent: '#94a3b8', soft: 'rgba(148, 163, 184, 0.16)',border: 'rgba(148, 163, 184, 0.38)',tint: 'rgba(148, 163, 184, 0.12)',tint2: 'rgba(51, 65, 85, 0.14)' }
+        };
+
+        let character = null;
+        let historyLog = [];
+        let pendingFile = { onboard: null, settings: null, implement: [] };
+        let currentTab = 'sheet';
+        let selectedAbility = null;
+        let editingResourceIdx = null;
+        let editingWeaponIdx = null;
+
+        // Mapping ufficiale D&D 5e (2024) delle Abilità per ciascuna Caratteristica
+        const ABILITY_SKILLS = {
+            FOR: [
+                { key: 'atletica', name: 'Atletica' }
+            ],
+            DES: [
+                { key: 'acrobazia', name: 'Acrobazia' },
+                { key: 'furtivita', name: 'Furtività' },
+                { key: 'rapidita_di_mano', name: 'Rapidità di Mano' }
+            ],
+            COS: [],
+            INT: [
+                { key: 'arcano', name: 'Arcano' },
+                { key: 'indagare', name: 'Indagare' },
+                { key: 'natura', name: 'Natura' },
+                { key: 'religione', name: 'Religione' },
+                { key: 'storia', name: 'Storia' }
+            ],
+            SAG: [
+                { key: 'addestrare_animali', name: 'Addestrare Animali' },
+                { key: 'intuizione', name: 'Intuizione' },
+                { key: 'medicina', name: 'Medicina' },
+                { key: 'percezione', name: 'Percezione' },
+                { key: 'sopravvivenza', name: 'Sopravvivenza' }
+            ],
+            CAR: [
+                { key: 'inganno', name: 'Inganno' },
+                { key: 'intimidire', name: 'Intimidire' },
+                { key: 'intrattenere', name: 'Intrattenere' },
+                { key: 'persuasione', name: 'Persuasione' }
+            ]
+        };
+
+        const ABILITY_LABELS = {
+            FOR: 'Forza',
+            DES: 'Destrezza',
+            COS: 'Costituzione',
+            INT: 'Intelligenza',
+            SAG: 'Saggezza',
+            CAR: 'Carisma'
+        };
+
+        /* =====================================================================
+           INIZIALIZZAZIONE
+           ===================================================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            setupDropzone('onboard-dropzone', 'onboard-file-input', 'onboard-file-label', 'onboard', false);
+            setupDropzone('settings-dropzone', 'settings-file-input', 'settings-file-label', 'settings', false);
+            setupDropzone('implement-dropzone', 'implement-file-input', 'implement-file-label', 'implement', true);
+            setupAvatarUpload();
+
+            const savedKey = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
+            document.getElementById('onboard-api-key').value = savedKey;
+            document.getElementById('settings-api-key').value = savedKey;
+
+            if (character) {
+                showAppScreen();
+            } else {
+                showOnboardingScreen();
+            }
+            lucide.createIcons();
+        });
+
+        function loadFromStorage() {
+            try {
+                const rawChar = localStorage.getItem(STORAGE_KEYS.CHARACTER);
+                if (rawChar) character = JSON.parse(rawChar);
+                const rawHist = localStorage.getItem(STORAGE_KEYS.HISTORY);
+                if (rawHist) historyLog = JSON.parse(rawHist);
+            } catch (e) {
+                console.error('Errore lettura localStorage:', e);
+            }
+        }
+
+        function saveCharacter() {
+            localStorage.setItem(STORAGE_KEYS.CHARACTER, JSON.stringify(character));
+        }
+
+        function saveHistory() {
+            localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyLog));
+        }
+
+        function showOnboardingScreen() {
+            document.getElementById('onboarding-screen').classList.remove('hidden');
+            document.getElementById('app-screen').classList.add('hidden');
+        }
+
+        function showAppScreen() {
+            document.getElementById('onboarding-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            applySpeciesTheme(character.species || 'Umano');
+            renderAll();
+            switchTab(currentTab);
+        }
+
+        /* =====================================================================
+           PALETTE COLORI DINAMICA
+           ===================================================================== */
+        function applySpeciesTheme(speciesName) {
+            const s = (speciesName || 'umano').toLowerCase();
+            let key = 'umano';
+            for (const k of Object.keys(SPECIES_PALETTES)) {
+                if (s.includes(k)) { key = k; break; }
+            }
+            const pal = SPECIES_PALETTES[key];
+            const root = document.documentElement;
+            root.style.setProperty('--accent', pal.accent);
+            root.style.setProperty('--accent-soft', pal.soft);
+            root.style.setProperty('--accent-border', pal.border);
+            root.style.setProperty('--bg-tint', pal.tint);
+            root.style.setProperty('--bg-tint-2', pal.tint2);
+
+            const select = document.getElementById('settings-species-select');
+            if (select) {
+                for (let opt of select.options) {
+                    if (s.includes(opt.value.toLowerCase())) { select.value = opt.value; break; }
+                }
+            }
+        }
+
+        function changeSpeciesManually(species) {
+            if (!character) return;
+            character.species = species;
+            saveCharacter();
+            applySpeciesTheme(species);
+            renderHeader();
+            showToast(`Tema aggiornato per specie: ${species}`, 'info');
+        }
+
+        /* =====================================================================
+           NAVIGAZIONE TAB
+           ===================================================================== */
+        function switchTab(tab) {
+            if (tab === 'spells' && !(character && character.hasSpells)) tab = 'sheet';
+            currentTab = tab;
+
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tab}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === tab;
+                btn.classList.toggle('bg-accent-soft', isActive);
+                btn.classList.toggle('text-accent', isActive);
+                btn.classList.toggle('text-gray-400', !isActive);
+                btn.classList.toggle('hover:text-white', !isActive);
+            });
+            lucide.createIcons();
+        }
+
+        /* =====================================================================
+           SCHEDA VUOTA / MANUALE
+           ===================================================================== */
+        function createBlankCharacter() {
+            character = {
+                name: 'Nuovo Avventuriero',
+                species: 'Umano',
+                classAndLevel: 'Guerriero Liv. 1',
+                subclass: '',
+                alignment: 'Neutrale',
+                ac: 14,
+                initiativeBonus: 2,
+                speed: '9m',
+                proficiencyBonus: 2,
+                hp: { current: 12, max: 12, temp: 0 },
+                abilities: {
+                    FOR: { score: 16, mod: 3, saveProf: true },
+                    DES: { score: 14, mod: 2, saveProf: false },
+                    COS: { score: 15, mod: 2, saveProf: true },
+                    INT: { score: 10, mod: 0, saveProf: false },
+                    SAG: { score: 12, mod: 1, saveProf: false },
+                    CAR: { score: 8,  mod: -1, saveProf: false }
+                },
+                actions: [
+                    { name: 'Attacco', description: 'Effettua un attacco con un’arma equipaggiata.' }
+                ],
+                resources: [
+                    { name: 'Recuperare Energie', current: 1, max: 1, recharge: 'Riposo Breve', description: 'Recuperi 1d10 + livello PF.' }
+                ],
+                bonusActions: [
+                    { name: 'Recuperare Energie', description: 'Recuperi 1d10 + livello PF (1/riposo breve).' }
+                ],
+                reactions: [
+                    { name: 'Attacco di Opportunità', description: 'Colpisci una creatura che esce dalla tua portata.' }
+                ],
+                weapons: [
+                    { name: 'Spada Lunga', attackBonus: 5, damageFormula: '1d8+3', damageType: 'Tagliente', properties: 'Versatile (1d10)', mastery: 'Spingere / Graffiare' }
+                ],
+                hasSpells: false,
+                spellcasting: {
+                    ability: 'INT',
+                    saveDC: 12,
+                    attackBonus: 4,
+                    slots: [],
+                    spells: []
+                }
+            };
+            saveCharacter();
+            showAppScreen();
+            showToast('Scheda base creata! Usa la Console AI per personalizzarla.', 'success');
+        }
+
+        /* =====================================================================
+           RENDERING INTERFACCIA
+           ===================================================================== */
+        function renderAll() {
+            if (!character) return;
+            renderHeader();
+            renderAbilities();
+            renderResources();
+            renderActions();
+            renderWeapons();
+            renderSpells();
+            renderHistory();
+            updateAvatarDisplay();
+            lucide.createIcons();
+        }
+
+        function ensureResourcesArray() {
+            if (!character) return [];
+            if (!Array.isArray(character.resources)) character.resources = [];
+            return character.resources;
+        }
+
+        function renderResources() {
+            const grid = document.getElementById('resources-grid');
+            if (!grid) return;
+            const resources = ensureResourcesArray();
+
+            if (resources.length === 0) {
+                grid.innerHTML = `<div class="text-xs text-gray-500 italic py-3">Nessuna risorsa a carica. Clicca "+ Risorsa" o usa la Console AI.</div>`;
+                return;
+            }
+
+            grid.innerHTML = resources.map((res, rIdx) => {
+                const max = Math.max(1, parseInt(res.max, 10) || 1);
+                const current = Math.max(0, Math.min(max, parseInt(res.current, 10) ?? max));
+                res.max = max;
+                res.current = current;
+
+                if (editingResourceIdx === rIdx) {
+                    return `
+                        <div class="bg-black/60 border border-accent rounded-2xl p-3 space-y-2.5 animate-in">
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="edit-res-name-${rIdx}" value="${escapeAttr(res.name)}" placeholder="Nome competenza / risorsa"
+                                       class="flex-1 bg-black/60 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-accent">
+                                <button onclick="deleteResource(${rIdx})" class="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 transition" title="Cancella risorsa">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-[11px]">
+                                <label class="flex flex-col gap-1 text-gray-400">
+                                    <span>Attuali</span>
+                                    <input type="number" id="edit-res-curr-${rIdx}" value="${current}" min="0"
+                                           class="bg-black/60 border border-white/15 rounded-lg px-2 py-1 text-xs text-white text-center focus:outline-none focus:border-accent">
+                                </label>
+                                <label class="flex flex-col gap-1 text-gray-400">
+                                    <span>Massimi</span>
+                                    <input type="number" id="edit-res-max-${rIdx}" value="${max}" min="1"
+                                           class="bg-black/60 border border-white/15 rounded-lg px-2 py-1 text-xs text-accent font-bold text-center focus:outline-none focus:border-accent">
+                                </label>
+                                <label class="flex flex-col gap-1 text-gray-400">
+                                    <span>Ricarica</span>
+                                    <select id="edit-res-recharge-${rIdx}" class="bg-black/60 border border-white/15 rounded-lg px-1.5 py-1 text-xs text-white focus:outline-none focus:border-accent">
+                                        <option value="Riposo Breve" ${(res.recharge || '').toLowerCase().includes('breve') ? 'selected' : ''}>Breve</option>
+                                        <option value="Riposo Lungo" ${!(res.recharge || '').toLowerCase().includes('breve') ? 'selected' : ''}>Lungo</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div class="flex justify-end gap-1.5 pt-1">
+                                <button onclick="cancelEditResource()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium text-gray-300 transition">Annulla</button>
+                                <button onclick="saveEditResource(${rIdx})" class="px-3 py-1 rounded-lg btn-accent text-[11px]">Salva</button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                let dotsHtml = '';
+                for (let i = 0; i < max; i++) {
+                    const active = i < current;
+                    dotsHtml += `<button onclick="toggleResourcePip(${rIdx}, ${i})"
+                                         class="slot-dot w-4 h-4 rounded-full border border-white/25 shrink-0 ${active ? 'available' : 'bg-black/60'}"
+                                         title="${escapeAttr(res.name)}: ${active ? 'Disponibile (clicca per usare)' : 'Consumata (clicca per recuperare)'}"></button>`;
+                }
+
+                return `
+                    <div class="bg-black/40 border border-white/10 hover:border-accent-border rounded-2xl p-3 flex flex-col gap-2 transition">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-semibold text-xs text-white truncate" title="${escapeAttr(res.name)}">${escapeHtml(res.name)}</span>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-accent-soft border border-accent-border text-accent">
+                                    ${current}/${max}
+                                </span>
+                                <button onclick="adjustResource(${rIdx}, -1)" class="w-5 h-5 rounded bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-[11px] font-bold flex items-center justify-center transition" title="Usa 1 carica">-</button>
+                                <button onclick="adjustResource(${rIdx}, 1)" class="w-5 h-5 rounded bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold flex items-center justify-center transition" title="Recupera 1 carica">+</button>
+                                <button onclick="startEditResource(${rIdx})" class="w-5 h-5 rounded bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition" title="Modifica nome o massimi">
+                                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                                </button>
+                                <button onclick="deleteResource(${rIdx})" class="w-5 h-5 rounded bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 flex items-center justify-center transition" title="Cancella risorsa">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 max-h-14 overflow-y-auto py-0.5">
+                            ${dotsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function startEditResource(rIdx) {
+            editingResourceIdx = rIdx;
+            renderResources();
+            lucide.createIcons();
+            const nameInput = document.getElementById(`edit-res-name-${rIdx}`);
+            if (nameInput) nameInput.focus();
+        }
+
+        function cancelEditResource() {
+            editingResourceIdx = null;
+            renderResources();
+            lucide.createIcons();
+        }
+
+        function saveEditResource(rIdx) {
+            const resources = ensureResourcesArray();
+            const res = resources[rIdx];
+            if (!res) return;
+
+            const nameVal = (document.getElementById(`edit-res-name-${rIdx}`)?.value || '').trim();
+            const newMax = Math.max(1, parseInt(document.getElementById(`edit-res-max-${rIdx}`)?.value, 10) || 1);
+            const rawCurr = parseInt(document.getElementById(`edit-res-curr-${rIdx}`)?.value, 10);
+            const newCurr = Math.max(0, Math.min(newMax, Number.isNaN(rawCurr) ? newMax : rawCurr));
+            const newRecharge = document.getElementById(`edit-res-recharge-${rIdx}`)?.value || 'Riposo Lungo';
+
+            res.name = nameVal || 'Competenza / Risorsa';
+            res.max = newMax;
+            res.current = newCurr;
+            res.recharge = newRecharge;
+
+            editingResourceIdx = null;
+            saveCharacter();
+            renderResources();
+            lucide.createIcons();
+            showToast('Risorsa aggiornata!', 'success');
+        }
+
+        function deleteResource(rIdx) {
+            const resources = ensureResourcesArray();
+            if (!resources[rIdx]) return;
+            resources.splice(rIdx, 1);
+            if (editingResourceIdx === rIdx) editingResourceIdx = null;
+            else if (editingResourceIdx !== null && editingResourceIdx > rIdx) editingResourceIdx--;
+            saveCharacter();
+            renderResources();
+            lucide.createIcons();
+            showToast('Risorsa cancellata.', 'info');
+        }
+
+        function toggleResourcePip(resIdx, pipIdx) {
+            const resources = ensureResourcesArray();
+            const res = resources[resIdx];
+            if (!res) return;
+            res.current = pipIdx < res.current ? pipIdx : pipIdx + 1;
+            saveCharacter();
+            renderResources();
+        }
+
+        function adjustResource(resIdx, delta) {
+            const resources = ensureResourcesArray();
+            const res = resources[resIdx];
+            if (!res) return;
+            res.current = Math.max(0, Math.min(res.max, (res.current || 0) + delta));
+            saveCharacter();
+            renderResources();
+        }
+
+        function addCustomResourceQuick() {
+            if (!character) return;
+            const resources = ensureResourcesArray();
+            resources.push({
+                name: 'Nuova Competenza',
+                current: 2,
+                max: 2,
+                recharge: 'Riposo Lungo',
+                description: ''
+            });
+            editingResourceIdx = resources.length - 1;
+            saveCharacter();
+            renderResources();
+            lucide.createIcons();
+            const nameInput = document.getElementById(`edit-res-name-${editingResourceIdx}`);
+            if (nameInput) { nameInput.focus(); nameInput.select(); }
+        }
+
+        function shortRest() {
+            if (!character) return;
+            let restoredNames = [];
+            const resources = ensureResourcesArray();
+            resources.forEach(res => {
+                const rType = (res.recharge || '').toLowerCase();
+                if (rType.includes('breve') || rType.includes('short')) {
+                    res.current = res.max;
+                    restoredNames.push(res.name);
+                }
+            });
+            saveCharacter();
+            renderResources();
+            const detailMsg = restoredNames.length > 0
+                ? `Ripristinate: ${restoredNames.join(', ')}.`
+                : 'Riposo breve registrato (nessuna risorsa contrassegnata come Riposo Breve).';
+            addHistoryEntry({ type: 'ai', reason: 'Riposo Breve', detail: detailMsg });
+            showToast(detailMsg, 'success');
+        }
+
+        function renderHeader() {
+            document.getElementById('nav-char-name').textContent = character.name || 'Senza Nome';
+            document.getElementById('nav-char-sub').textContent = `${character.classAndLevel || ''} • ${character.species || ''}`;
+            document.getElementById('species-badge').textContent = character.species || 'Umano';
+
+            document.getElementById('char-name').textContent = character.name || 'Senza Nome';
+            document.getElementById('char-species').textContent = character.species || 'Umano';
+            const sub = character.subclass ? ` (${character.subclass})` : '';
+            document.getElementById('char-class').textContent = `${character.classAndLevel || 'Liv. 1'}${sub}`;
+            document.getElementById('char-alignment-sub').textContent = `Allineamento: ${character.alignment || 'Neutrale'}`;
+
+            document.getElementById('stat-ac').textContent = character.ac ?? 10;
+            const init = character.initiativeBonus ?? 0;
+            document.getElementById('stat-init').textContent = init >= 0 ? `+${init}` : `${init}`;
+            document.getElementById('stat-speed').textContent = character.speed || '9m';
+            const prof = character.proficiencyBonus ?? 2;
+            document.getElementById('stat-prof').textContent = `+${prof}`;
+
+            // Punti Ferita
+            const hp = character.hp || { current: 10, max: 10, temp: 0 };
+            document.getElementById('hp-current').textContent = hp.current;
+            document.getElementById('hp-max').textContent = hp.max;
+            document.getElementById('hp-temp-input').value = hp.temp || 0;
+
+            const pct = hp.max > 0 ? Math.max(0, Math.min(100, Math.round((hp.current / hp.max) * 100))) : 0;
+            const bar = document.getElementById('hp-bar');
+            bar.style.width = `${pct}%`;
+            bar.className = 'h-full rounded-full transition-all duration-300 ' +
+                (pct > 50 ? 'bg-emerald-500' : pct > 25 ? 'bg-amber-500' : 'bg-rose-500');
+            const pctText = document.getElementById('hp-percent-text');
+            pctText.textContent = `${pct}%`;
+            pctText.className = 'text-xs font-medium ' +
+                (pct > 50 ? 'text-emerald-400' : pct > 25 ? 'text-amber-400' : 'text-rose-400');
+
+            // Visibilità Tab Incantesimi basata SOLO sul flag hasSpells
+            const showSpells = Boolean(character.hasSpells);
+            document.getElementById('nav-spells-desktop').classList.toggle('hidden', !showSpells);
+            document.getElementById('nav-spells-mobile').classList.toggle('hidden', !showSpells);
+        }
+
+        function renderAbilities() {
+            const container = document.getElementById('abilities-grid');
+            const prof = character.proficiencyBonus ?? 2;
+            const abilities = character.abilities || {};
+
+            container.innerHTML = Object.keys(ABILITY_LABELS).map(key => {
+                const ab = abilities[key] || { score: 10, mod: 0, saveProf: false };
+                const modStr = ab.mod >= 0 ? `+${ab.mod}` : `${ab.mod}`;
+                const saveMod = ab.mod + (ab.saveProf ? prof : 0);
+                const saveStr = saveMod >= 0 ? `+${saveMod}` : `${saveMod}`;
+                const isOpen = selectedAbility === key;
+                const skillCount = (ABILITY_SKILLS[key] || []).length;
+                return `
+                    <div class="glass rounded-2xl p-3 text-center flex flex-col justify-between group transition cursor-pointer ${isOpen ? 'border-accent ring-1 ring-accent bg-accent-soft/40' : 'hover:border-accent-border'}"
+                         onclick="toggleAbilityDrawer('${key}')">
+                        <div class="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wider ${isOpen ? 'text-accent' : 'text-gray-400'}">
+                            <span>${ABILITY_LABELS[key]}</span>
+                            <i data-lucide="chevron-down" class="w-3 h-3 transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
+                        </div>
+                        <button onclick="event.stopPropagation(); rollD20('Prova di ${ABILITY_LABELS[key]}', ${ab.mod})"
+                                class="my-1.5 py-1 rounded-xl hover:bg-accent-soft transition cursor-pointer" title="Clicca per tirare 1d20${modStr}">
+                            <div class="text-2xl font-display font-bold text-white group-hover:text-accent transition">${modStr}</div>
+                            <div class="text-xs text-gray-400">(${ab.score})</div>
+                        </button>
+                        <button onclick="event.stopPropagation(); rollD20('Tiro Salvezza ${ABILITY_LABELS[key]}', ${saveMod})"
+                                class="text-[11px] px-2 py-1 rounded-lg bg-black/40 hover:bg-white/10 border border-white/10 text-gray-300 flex items-center justify-center gap-1 transition">
+                            <span class="w-1.5 h-1.5 rounded-full ${ab.saveProf ? 'bg-accent' : 'bg-gray-600'}"></span>
+                            TS ${saveStr}
+                        </button>
+                        <div class="text-[10px] text-gray-500 mt-1.5">
+                            ${skillCount > 0 ? `${skillCount} ${skillCount === 1 ? 'abilità' : 'abilità'}` : 'Solo TS'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderAbilitySkillsDrawer();
+        }
+
+        function toggleAbilityDrawer(key) {
+            selectedAbility = selectedAbility === key ? null : key;
+            renderAbilities();
+            lucide.createIcons();
+        }
+
+        function toggleSkillProficiency(skillKey) {
+            if (!character) return;
+            if (!character.skillProficiencies) character.skillProficiencies = {};
+            character.skillProficiencies[skillKey] = !character.skillProficiencies[skillKey];
+            saveCharacter();
+            renderAbilitySkillsDrawer();
+        }
+
+        function renderAbilitySkillsDrawer() {
+            const drawer = document.getElementById('ability-skills-drawer');
+            if (!drawer) return;
+            if (!selectedAbility || !character) {
+                drawer.classList.add('hidden');
+                drawer.innerHTML = '';
+                return;
+            }
+
+            const key = selectedAbility;
+            const ab = (character.abilities && character.abilities[key]) || { score: 10, mod: 0, saveProf: false };
+            const prof = character.proficiencyBonus ?? 2;
+            const saveMod = ab.mod + (ab.saveProf ? prof : 0);
+            const saveStr = saveMod >= 0 ? `+${saveMod}` : `${saveMod}`;
+            const skills = ABILITY_SKILLS[key] || [];
+            const profMap = character.skillProficiencies || {};
+
+            const skillsHtml = skills.length > 0
+                ? skills.map(sk => {
+                    const isProf = Boolean(profMap[sk.key]);
+                    const totalMod = ab.mod + (isProf ? prof : 0);
+                    const totalStr = totalMod >= 0 ? `+${totalMod}` : `${totalMod}`;
+                    return `
+                        <div class="bg-black/40 border border-white/10 hover:border-accent-border rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 transition">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <button onclick="toggleSkillProficiency('${sk.key}')"
+                                        class="w-3.5 h-3.5 rounded-full border shrink-0 transition ${isProf ? 'bg-accent border-accent shadow-[0_0_8px_var(--accent-border)]' : 'border-gray-500 bg-transparent hover:border-gray-300'}"
+                                        title="Attiva/Disattiva competenza in ${sk.name}"></button>
+                                <span class="text-sm font-medium text-gray-100 truncate">${sk.name}</span>
+                            </div>
+                            <button onclick="rollD20('${escapeAttr(sk.name)} (${ABILITY_LABELS[key]})', ${totalMod})"
+                                    class="px-2.5 py-1 rounded-lg bg-accent-soft hover:bg-accent/30 border border-accent-border text-accent text-xs font-bold shrink-0 transition">
+                                ${totalStr}
+                            </button>
+                        </div>
+                    `;
+                }).join('')
+                : `<div class="col-span-full text-xs text-gray-400 italic py-2">Costituzione non ha abilità associate in D&amp;D 5e (solo Tiri Salvezza e prove pure di Costituzione).</div>`;
+
+            drawer.classList.remove('hidden');
+            drawer.innerHTML = `
+                <div class="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
+                    <div class="flex items-center gap-2">
+                        <span class="font-display font-bold text-base text-white">${ABILITY_LABELS[key]}</span>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-accent-soft border border-accent-border text-accent font-semibold">
+                            Prova ${ab.mod >= 0 ? '+' + ab.mod : ab.mod}
+                        </span>
+                        <button onclick="rollD20('Tiro Salvezza ${ABILITY_LABELS[key]}', ${saveMod})"
+                                class="text-xs px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-gray-200 transition">
+                            TS ${saveStr}
+                        </button>
+                    </div>
+                    <button onclick="toggleAbilityDrawer('${key}')" class="text-gray-400 hover:text-white p-1" title="Chiudi">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    ${skillsHtml}
+                </div>
+            `;
+        }
+
+        function renderActions() {
+            const renderList = (id, list, emptyMsg) => {
+                const el = document.getElementById(id);
+                if (!list || list.length === 0) {
+                    el.innerHTML = `<li class="text-gray-500 text-xs italic">${emptyMsg}</li>`;
+                    return;
+                }
+                el.innerHTML = list.map(item => `
+                    <li class="bg-black/35 border border-white/5 rounded-xl p-3">
+                        <div class="font-semibold text-white text-sm">${escapeHtml(item.name)}</div>
+                        <div class="text-xs text-gray-400 mt-0.5 leading-relaxed">${escapeHtml(item.description || '')}</div>
+                    </li>
+                `).join('');
+            };
+            renderList('actions-list', character.actions, 'Nessuna azione registrata.');
+            renderList('bonus-actions-list', character.bonusActions, 'Nessuna azione bonus registrata.');
+            renderList('reactions-list', character.reactions, 'Nessuna reazione registrata.');
+        }
+
+        function renderWeapons() {
+            const grid = document.getElementById('weapons-grid');
+            const weapons = character.weapons || [];
+            if (weapons.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-sm text-gray-500 italic py-4 text-center">Nessuna arma equipaggiata. Clicca "+ Arma" o usa la Console AI.</div>`;
+                return;
+            }
+            grid.innerHTML = weapons.map((w, idx) => {
+                if (editingWeaponIdx === idx) {
+                    return `
+                        <div class="bg-black/60 border border-accent rounded-2xl p-4 space-y-3 animate-in">
+                            <div class="flex items-center justify-between gap-2">
+                                <input type="text" id="edit-w-name-${idx}" value="${escapeAttr(w.name)}" placeholder="Nome arma"
+                                       class="flex-1 bg-black/60 border border-white/15 rounded-xl px-3 py-1.5 text-sm font-semibold text-white focus:outline-none focus:border-accent">
+                                <button onclick="deleteWeapon(${idx})" class="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 transition" title="Cancella arma">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-xs">
+                                <label class="flex flex-col gap-1 text-gray-400">
+                                    <span>Bonus Colpire</span>
+                                    <input type="number" id="edit-w-atk-${idx}" value="${w.attackBonus ?? 0}"
+                                           class="bg-black/60 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-accent font-bold text-center focus:outline-none focus:border-accent">
+                                </label>
+                                <label class="flex flex-col gap-1 text-gray-400">
+                                    <span>Danni (es. 1d8+3)</span>
+                                    <input type="text" id="edit-w-dmg-${idx}" value="${escapeAttr(w.damageFormula || '1d6')}"
+                                           class="bg-black/60 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-white text-center focus:outline-none focus:border-accent">
+                                </label>
+                                <label class="flex flex-col gap-1 text-gray-400">
+                                    <span>Tipo Danno</span>
+                                    <input type="text" id="edit-w-type-${idx}" value="${escapeAttr(w.damageType || 'Tagliente')}"
+                                           class="bg-black/60 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-white text-center focus:outline-none focus:border-accent">
+                                </label>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                <label class="flex flex-col gap-1 text-gray-400">
+                                    <span>Maestria</span>
+                                    <input type="text" id="edit-w-mastery-${idx}" value="${escapeAttr(w.mastery || '')}" placeholder="es. Spingere, Graffiare"
+                                           class="bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-accent">
+                                </label>
+                                <label class="flex flex-col gap-1 text-gray-400">
+                                    <span>Proprietà</span>
+                                    <input type="text" id="edit-w-props-${idx}" value="${escapeAttr(w.properties || '')}" placeholder="es. Leggera, Versatile"
+                                           class="bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-accent">
+                                </label>
+                            </div>
+                            <div class="flex justify-end gap-2 pt-1">
+                                <button onclick="cancelEditWeapon()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-gray-300 transition">Annulla</button>
+                                <button onclick="saveEditWeapon(${idx})" class="px-4 py-1.5 rounded-xl btn-accent text-xs">Salva Arma</button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const atk = w.attackBonus ?? 0;
+                const atkStr = atk >= 0 ? `+${atk}` : `${atk}`;
+                return `
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-accent-border transition">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="font-semibold text-base text-white">${escapeHtml(w.name)}</h3>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-white/10 text-gray-300">${escapeHtml(w.damageType || 'Fisico')}</span>
+                                    <button onclick="startEditWeapon(${idx})" class="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white transition" title="Modifica arma">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button onclick="deleteWeapon(${idx})" class="p-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 transition" title="Cancella arma">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 mt-2">
+                                ${w.mastery ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-accent-soft border border-accent-border text-accent font-medium">Maestria: ${escapeHtml(w.mastery)}</span>` : ''}
+                                ${w.properties ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-gray-400">${escapeHtml(w.properties)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                            <button onclick="rollD20('Attacco: ${escapeAttr(w.name)}', ${atk})"
+                                    class="py-2 px-3 rounded-xl bg-accent-soft hover:bg-accent/30 border border-accent-border text-accent text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Colpire (${atkStr})
+                            </button>
+                            <button onclick="rollFormula('Danni: ${escapeAttr(w.name)}', '${escapeAttr(w.damageFormula || '1d4')}')"
+                                    class="py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="flame" class="w-3.5 h-3.5"></i> ${escapeHtml(w.damageFormula || '1d4')}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addCustomWeaponQuick() {
+            if (!character) return;
+            if (!Array.isArray(character.weapons)) character.weapons = [];
+            character.weapons.push({
+                name: 'Nuova Arma',
+                attackBonus: 2,
+                damageFormula: '1d6',
+                damageType: 'Tagliente',
+                properties: '',
+                mastery: ''
+            });
+            editingWeaponIdx = character.weapons.length - 1;
+            saveCharacter();
+            renderWeapons();
+            lucide.createIcons();
+            const nameInput = document.getElementById(`edit-w-name-${editingWeaponIdx}`);
+            if (nameInput) { nameInput.focus(); nameInput.select(); }
+        }
+
+        function startEditWeapon(idx) {
+            editingWeaponIdx = idx;
+            renderWeapons();
+            lucide.createIcons();
+            const nameInput = document.getElementById(`edit-w-name-${idx}`);
+            if (nameInput) nameInput.focus();
+        }
+
+        function cancelEditWeapon() {
+            editingWeaponIdx = null;
+            renderWeapons();
+            lucide.createIcons();
+        }
+
+        function saveEditWeapon(idx) {
+            if (!character || !Array.isArray(character.weapons) || !character.weapons[idx]) return;
+            const w = character.weapons[idx];
+            const nameVal = (document.getElementById(`edit-w-name-${idx}`)?.value || '').trim();
+            const atkVal = parseInt(document.getElementById(`edit-w-atk-${idx}`)?.value, 10);
+            const dmgVal = (document.getElementById(`edit-w-dmg-${idx}`)?.value || '').trim();
+            const typeVal = (document.getElementById(`edit-w-type-${idx}`)?.value || '').trim();
+            const masteryVal = (document.getElementById(`edit-w-mastery-${idx}`)?.value || '').trim();
+            const propsVal = (document.getElementById(`edit-w-props-${idx}`)?.value || '').trim();
+
+            w.name = nameVal || 'Arma';
+            w.attackBonus = Number.isNaN(atkVal) ? 0 : atkVal;
+            w.damageFormula = dmgVal || '1d4';
+            w.damageType = typeVal || 'Fisico';
+            w.mastery = masteryVal;
+            w.properties = propsVal;
+
+            editingWeaponIdx = null;
+            saveCharacter();
+            renderWeapons();
+            lucide.createIcons();
+            showToast('Arma aggiornata!', 'success');
+        }
+
+        function deleteWeapon(idx) {
+            if (!character || !Array.isArray(character.weapons) || !character.weapons[idx]) return;
+            character.weapons.splice(idx, 1);
+            if (editingWeaponIdx === idx) editingWeaponIdx = null;
+            else if (editingWeaponIdx !== null && editingWeaponIdx > idx) editingWeaponIdx--;
+            saveCharacter();
+            renderWeapons();
+            lucide.createIcons();
+            showToast('Arma cancellata.', 'info');
+        }
+
+        function renderSpells() {
+            const sc = character.spellcasting || {};
+            document.getElementById('spell-ability').textContent = sc.ability || 'INT';
+            document.getElementById('spell-dc').textContent = sc.saveDC ?? 10;
+            const atk = sc.attackBonus ?? 0;
+            document.getElementById('spell-atk').textContent = atk >= 0 ? `+${atk}` : `${atk}`;
+
+            // Slot Incantesimo
+            const slotsEl = document.getElementById('spell-slots-container');
+            const slots = sc.slots || [];
+            if (slots.length === 0) {
+                slotsEl.innerHTML = `<span class="text-xs text-gray-500 italic">Nessuno slot incantesimo registrato.</span>`;
+            } else {
+                slotsEl.innerHTML = slots.map((s, sIdx) => {
+                    let dots = '';
+                    for (let i = 0; i < (s.max || 0); i++) {
+                        const isAvail = i < (s.current || 0);
+                        dots += `<button onclick="toggleSpellSlot(${sIdx}, ${i})"
+                                         class="slot-dot w-5 h-5 rounded-full border border-white/25 ${isAvail ? 'available' : 'bg-black/60'}"
+                                         title="Liv. ${s.level} — clicca per spendere/recuperare"></button>`;
+                    }
+                    return `
+                        <div class="bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 flex items-center gap-3">
+                            <span class="text-xs font-bold text-gray-300">Liv. ${s.level}</span>
+                            <div class="flex items-center gap-1.5">${dots}</div>
+                            <span class="text-[11px] text-gray-400">${s.current}/${s.max}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Lista Incantesimi raggruppata per livello
+            const listEl = document.getElementById('spells-list-container');
+            const spells = sc.spells || [];
+            if (spells.length === 0) {
+                listEl.innerHTML = `<div class="glass rounded-2xl p-6 text-center text-sm text-gray-500 italic">Nessun incantesimo presente.</div>`;
+                return;
+            }
+            const grouped = {};
+            spells.forEach(sp => {
+                const lvl = sp.level ?? 0;
+                if (!grouped[lvl]) grouped[lvl] = [];
+                grouped[lvl].push(sp);
+            });
+
+            listEl.innerHTML = Object.keys(grouped).sort((a, b) => a - b).map(lvl => {
+                const title = Number(lvl) === 0 ? 'Trucchetti (Livello 0)' : `Incantesimi di Livello ${lvl}`;
+                const cards = grouped[lvl].map(sp => `
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-2">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <h4 class="font-semibold text-white text-sm">${escapeHtml(sp.name)}</h4>
+                                <div class="flex gap-1 shrink-0">
+                                    ${sp.concentration ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">C</span>' : ''}
+                                    ${sp.ritual ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">R</span>' : ''}
+                                </div>
+                            </div>
+                            <div class="text-[11px] text-gray-400 mt-0.5">
+                                ${escapeHtml(sp.castingTime || '1 Azione')} • Gittata: ${escapeHtml(sp.range || '18m')}
+                            </div>
+                            ${sp.description ? `<p class="text-xs text-gray-300 mt-2 leading-relaxed">${escapeHtml(sp.description)}</p>` : ''}
+                        </div>
+                        ${sp.damageFormula ? `
+                            <button onclick="rollFormula('Incantesimo: ${escapeAttr(sp.name)}', '${escapeAttr(sp.damageFormula)}')"
+                                    class="mt-2 py-1.5 px-3 rounded-lg bg-accent-soft hover:bg-accent/30 border border-accent-border text-accent text-xs font-bold self-start flex items-center gap-1.5 transition">
+                                <i data-lucide="dices" class="w-3.5 h-3.5"></i> Tira ${escapeHtml(sp.damageFormula)}
+                            </button>
+                        ` : ''}
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="glass rounded-2xl p-5">
+                        <h3 class="text-sm font-bold text-accent mb-3">${title}</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${cards}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderHistory() {
+            const badge = document.getElementById('history-badge-desktop');
+            if (historyLog.length > 0) {
+                badge.textContent = historyLog.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            const el = document.getElementById('history-list');
+            if (historyLog.length === 0) {
+                el.innerHTML = `<div class="text-center py-12 text-gray-500 text-sm">Nessun tiro di dado o aggiornamento AI ancora registrato.</div>`;
+                return;
+            }
+            el.innerHTML = historyLog.map(entry => {
+                if (entry.type === 'ai') {
+                    return `
+                        <div class="bg-accent-soft/40 border border-accent-border rounded-xl p-3.5 flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-accent-soft text-accent flex items-center justify-center shrink-0">
+                                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <div class="text-xs font-bold text-accent">Aggiornamento AI</div>
+                                    <div class="text-sm text-gray-200 mt-0.5">${escapeHtml(entry.reason)}</div>
+                                    <div class="text-[11px] text-gray-400 mt-0.5">${escapeHtml(entry.detail)}</div>
+                                </div>
+                            </div>
+                            <span class="text-[11px] text-gray-500 shrink-0">${entry.time}</span>
+                        </div>
+                    `;
+                }
+                const critClass = entry.isCrit ? 'border-emerald-500/50 bg-emerald-500/10' :
+                                  entry.isFumble ? 'border-rose-500/50 bg-rose-500/10' : 'border-white/10 bg-black/40';
+                const totalColor = entry.isCrit ? 'text-emerald-400' : entry.isFumble ? 'text-rose-400' : 'text-white';
+                return `
+                    <div class="border ${critClass} rounded-xl p-3.5 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-semibold text-gray-100 truncate">${escapeHtml(entry.reason)}</span>
+                                ${entry.isCrit ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">CRITICO!</span>' : ''}
+                                ${entry.isFumble ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">FALLIMENTO CRITICO</span>' : ''}
+                            </div>
+                            <div class="text-xs text-gray-400 mt-0.5">
+                                Formula: <span class="text-gray-300">${escapeHtml(entry.formula)}</span> • Dadi: [${escapeHtml(entry.detail)}] • ${entry.time}
+                            </div>
+                        </div>
+                        <div class="text-2xl font-display font-bold ${totalColor} shrink-0">${entry.total}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /* =====================================================================
+           LOGICA PUNTI FERITA & SLOT INCANTESIMO
+           ===================================================================== */
+        function adjustHP(delta) {
+            if (!character || !character.hp) return;
+            character.hp.current = Math.max(0, Math.min(character.hp.max, (character.hp.current || 0) + delta));
+            saveCharacter();
+            renderHeader();
+            showToast(delta > 0 ? `Recuperati +${delta} PF` : `Subiti ${delta} PF`, delta > 0 ? 'success' : 'warning');
+        }
+
+        function updateTempHP(val) {
+            if (!character || !character.hp) return;
+            character.hp.temp = Math.max(0, parseInt(val) || 0);
+            saveCharacter();
+        }
+
+        function longRest() {
+            if (!character) return;
+            character.hp.current = character.hp.max;
+            character.hp.temp = 0;
+            if (character.spellcasting && Array.isArray(character.spellcasting.slots)) {
+                character.spellcasting.slots.forEach(s => s.current = s.max);
+            }
+            const resources = ensureResourcesArray();
+            resources.forEach(res => {
+                res.current = res.max;
+            });
+            saveCharacter();
+            renderHeader();
+            renderResources();
+            renderSpells();
+            addHistoryEntry({ type: 'ai', reason: 'Riposo Lungo', detail: 'PF, Risorse/Competenze e Slot Incantesimo recuperati al massimo.' });
+            showToast('Riposo lungo completato! PF, risorse e slot ripristinati.', 'success');
+        }
+
+        function toggleSpellSlot(slotIdx, dotIdx) {
+            const slot = character.spellcasting.slots[slotIdx];
+            if (!slot) return;
+            if (dotIdx < slot.current) {
+                slot.current = dotIdx;
+            } else {
+                slot.current = dotIdx + 1;
+            }
+            saveCharacter();
+            renderSpells();
+        }
+
+        /* =====================================================================
+           MOTORE TIRO DADI
+           ===================================================================== */
+        function rollD20(reason, modifier = 0) {
+            const die = Math.floor(Math.random() * 20) + 1;
+            const total = die + modifier;
+            const modStr = modifier >= 0 ? `+${modifier}` : `${modifier}`;
+            const isCrit = die === 20;
+            const isFumble = die === 1;
+
+            addHistoryEntry({
+                type: 'roll',
+                reason,
+                formula: `1d20${modStr}`,
+                detail: `${die}`,
+                total,
+                isCrit,
+                isFumble
+            });
+
+            let msg = `${reason}: <strong>${total}</strong> (${die}${modStr})`;
+            if (isCrit) msg = `✨ CRITICO! ${msg}`;
+            if (isFumble) msg = `💀 Fallimento Critico! ${msg}`;
+            showToast(msg, isCrit ? 'success' : isFumble ? 'error' : 'info');
+        }
+
+        function rollInitiative() {
+            rollD20('Iniziativa', character.initiativeBonus ?? 0);
+        }
+
+        function rollSpellAttack() {
+            rollD20('Attacco con Incantesimo', character.spellcasting?.attackBonus ?? 0);
+        }
+
+        function rollFormula(reason, formula) {
+            const clean = formula.replace(/\s+/g, '').toLowerCase();
+            const regex = /([+-]?)(\d*)d(\d+)|([+-]\d+)/g;
+            let total = 0;
+            let details = [];
+            let match;
+            let matched = false;
+
+            while ((match = regex.exec(clean)) !== null) {
+                matched = true;
+                if (match[3]) {
+                    const sign = match[1] === '-' ? -1 : 1;
+                    const count = parseInt(match[2] || '1', 10);
+                    const sides = parseInt(match[3], 10);
+                    let rolls = [];
+                    for (let i = 0; i < count; i++) {
+                        const r = Math.floor(Math.random() * sides) + 1;
+                        rolls.push(r);
+                        total += sign * r;
+                    }
+                    details.push(`${sign === -1 ? '-' : ''}${rolls.join('+')}`);
+                } else if (match[4]) {
+                    const num = parseInt(match[4], 10);
+                    total += num;
+                    details.push(num >= 0 ? `+${num}` : `${num}`);
+                }
+            }
+
+            if (!matched) {
+                showToast(`Formula dadi non valida: ${formula}`, 'error');
+                return;
+            }
+
+            addHistoryEntry({
+                type: 'roll',
+                reason,
+                formula,
+                detail: details.join(' '),
+                total,
+                isCrit: false,
+                isFumble: false
+            });
+            showToast(`${reason}: <strong>${total}</strong> [${details.join(' ')}]`, 'info');
+        }
+
+        function addHistoryEntry(entry) {
+            const now = new Date();
+            entry.time = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            historyLog.unshift(entry);
+            if (historyLog.length > 100) historyLog.pop();
+            saveHistory();
+            renderHistory();
+        }
+
+        /* =====================================================================
+           GESTIONE FILE & AVATAR
+           ===================================================================== */
+        function setupDropzone(zoneId, inputId, labelId, context, allowMultiple = false) {
+            const zone = document.getElementById(zoneId);
+            const input = document.getElementById(inputId);
+            const label = document.getElementById(labelId);
+
+            zone.addEventListener('click', () => input.click());
+            zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dropzone-active'); });
+            zone.addEventListener('dragleave', () => zone.classList.remove('dropzone-active'));
+            zone.addEventListener('drop', e => {
+                e.preventDefault();
+                zone.classList.remove('dropzone-active');
+                if (e.dataTransfer.files.length) selectFile(e.dataTransfer.files, label, context, allowMultiple);
+            });
+            input.addEventListener('change', e => {
+                if (e.target.files.length) selectFile(e.target.files, label, context, allowMultiple);
+            });
+        }
+
+        function selectFile(fileList, labelEl, context, allowMultiple = false) {
+            const files = Array.from(fileList);
+            if (allowMultiple) {
+                pendingFile[context] = files;
+                if (files.length === 1) {
+                    labelEl.innerHTML = `<span class="text-accent font-semibold">${escapeHtml(files[0].name)}</span> (${(files[0].size / 1024).toFixed(0)} KB)`;
+                } else {
+                    const names = files.map(f => escapeHtml(f.name)).join(', ');
+                    const totalKb = (files.reduce((acc, f) => acc + f.size, 0) / 1024).toFixed(0);
+                    labelEl.innerHTML = `<span class="text-accent font-semibold">${files.length} file selezionati</span> (${totalKb} KB): <span class="text-gray-300">${names}</span>`;
+                }
+            } else {
+                const file = files[0];
+                pendingFile[context] = file;
+                labelEl.innerHTML = `<span class="text-accent font-semibold">${escapeHtml(file.name)}</span> (${(file.size / 1024).toFixed(0)} KB)`;
+            }
+        }
+
+        function setupAvatarUpload() {
+            document.getElementById('avatar-input').addEventListener('change', e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    localStorage.setItem(STORAGE_KEYS.AVATAR, ev.target.result);
+                    updateAvatarDisplay();
+                    showToast('Immagine personaggio aggiornata!', 'success');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function updateAvatarDisplay() {
+            const dataUrl = localStorage.getItem(STORAGE_KEYS.AVATAR);
+            const img = document.getElementById('char-avatar-img');
+            const ph = document.getElementById('char-avatar-placeholder');
+            if (dataUrl) {
+                img.src = dataUrl;
+                img.classList.remove('hidden');
+                ph.classList.add('hidden');
+            } else {
+                img.classList.add('hidden');
+                ph.classList.remove('hidden');
+            }
+        }
+
+        /* =====================================================================
+           INTEGRAZIONE GEMINI API (`gemini-3.5-flash-lite`)
+           ===================================================================== */
+        function getApiKey(context) {
+            let key = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
+            if (context === 'onboard') {
+                const val = document.getElementById('onboard-api-key').value.trim();
+                if (val) { key = val; localStorage.setItem(STORAGE_KEYS.API_KEY, key); }
+            } else if (context === 'settings') {
+                const val = document.getElementById('settings-api-key').value.trim();
+                if (val) { key = val; localStorage.setItem(STORAGE_KEYS.API_KEY, key); }
+            }
+            return key;
+        }
+
+        function saveApiKeyFromSettings() {
+            const val = document.getElementById('settings-api-key').value.trim();
+            localStorage.setItem(STORAGE_KEYS.API_KEY, val);
+            document.getElementById('onboard-api-key').value = val;
+            showToast('Chiave API salvata nel browser!', 'success');
+        }
+
+        async function handleAnalyzeFile(context) {
+            const apiKey = getApiKey(context);
+            if (!apiKey) {
+                showToast('Inserisci prima la tua chiave API di Google AI Studio!', 'error');
+                return;
+            }
+            const file = pendingFile[context];
+            if (!file) {
+                showToast('Seleziona un file PDF, immagine o testo da analizzare.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById(context === 'onboard' ? 'btn-analyze-sheet' : 'btn-settings-analyze');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Analisi AI in corso...`;
+            lucide.createIcons();
+
+            try {
+                const base64Data = await fileToBase64(file);
+                const mimeType = file.type || (file.name.endsWith('.pdf') ? 'application/pdf' : 'text/plain');
+
+                const systemPrompt = `Sei un esperto assistente di Dungeons & Dragons 5ª Edizione (regolamento 2024).
+Analizza attentamente la scheda personaggio allegata ed estrai tutti i dati restituendo ESCLUSIVAMENTE un oggetto JSON valido (senza markdown, senza backtick, senza testo aggiuntivo) con questa esatta struttura:
+{
+  "name": "string",
+  "species": "string (es. Umano, Elfo, Nano, Dragonide, Tiefling, Halfling, Gnomo, Orco, Aasimar, Goliath)",
+  "classAndLevel": "string (es. Guerriero Liv. 5)",
+  "subclass": "string",
+  "alignment": "string",
+  "ac": number,
+  "initiativeBonus": number,
+  "speed": "string (es. 9m)",
+  "proficiencyBonus": number,
+  "hp": { "current": number, "max": number, "temp": number },
+  "abilities": {
+    "FOR": { "score": number, "mod": number, "saveProf": boolean },
+    "DES": { "score": number, "mod": number, "saveProf": boolean },
+    "COS": { "score": number, "mod": number, "saveProf": boolean },
+    "INT": { "score": number, "mod": number, "saveProf": boolean },
+    "SAG": { "score": number, "mod": number, "saveProf": boolean },
+    "CAR": { "score": number, "mod": number, "saveProf": boolean }
+  },
+  "resources": [
+    { "name": "string (es. Punti Ki / Concentrazione, Ira, Fonti della Stregoneria, Recuperare Energie, Imposizione delle Mani)", "current": number, "max": number, "recharge": "string (es. Riposo Breve / Riposo Lungo)", "description": "string" }
+  ],
+  "actions": [{ "name": "string", "description": "string" }],
+  "bonusActions": [{ "name": "string", "description": "string" }],
+  "reactions": [{ "name": "string", "description": "string" }],
+  "weapons": [{ "name": "string", "attackBonus": number, "damageFormula": "string (es. 1d8+3)", "damageType": "string", "properties": "string", "mastery": "string" }],
+  "hasSpells": boolean,
+  "spellcasting": {
+    "ability": "string (es. INT/SAG/CAR)",
+    "saveDC": number,
+    "attackBonus": number,
+    "slots": [{ "level": number, "current": number, "max": number }],
+    "spells": [{ "name": "string", "level": number, "castingTime": "string", "range": "string", "concentration": boolean, "ritual": boolean, "damageFormula": "string", "description": "string" }]
+  }
+}
+Imposta "hasSpells": true SOLO se il personaggio ha almeno un incantesimo o degli slot incantesimo.`;
+
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: systemPrompt },
+                                { inlineData: { mimeType, data: base64Data } }
+                            ]
+                        }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error?.message || 'Errore API Gemini');
+
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const parsed = JSON.parse(cleanJsonString(text));
+
+                character = parsed;
+                saveCharacter();
+                addHistoryEntry({ type: 'ai', reason: 'Scheda Importata', detail: `Caricato ${character.name} (${character.species} - ${character.classAndLevel})` });
+                showAppScreen();
+                showToast(`Scheda di ${character.name} creata con successo!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(`Errore analisi: ${err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+            }
+        }
+
+        async function handleImplementFile() {
+            if (!character) {
+                showToast('Crea o carica prima una scheda base!', 'error');
+                return;
+            }
+            const apiKey = getApiKey('settings');
+            if (!apiKey) {
+                showToast('Inserisci la tua chiave API in Impostazioni!', 'error');
+                return;
+            }
+            const rawFiles = pendingFile.implement;
+            const files = Array.isArray(rawFiles) ? rawFiles : (rawFiles ? [rawFiles] : []);
+            if (files.length === 0) {
+                showToast('Seleziona uno o più file da implementare nella scheda.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-implement-analyze');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Integrazione di ${files.length} file in corso...`;
+            lucide.createIcons();
+
+            try {
+                const fileParts = await Promise.all(files.map(async (file) => {
+                    const base64Data = await fileToBase64(file);
+                    const mimeType = file.type || (file.name.endsWith('.pdf') ? 'application/pdf' : 'text/plain');
+                    return { inlineData: { mimeType, data: base64Data } };
+                }));
+
+                const prompt = `Sei un esperto assistente di Dungeons & Dragons 5ª Edizione (regolamento 2024).
+Ecco la scheda personaggio ATTUALE in JSON:
+${JSON.stringify(character)}
+
+Analizza tutti i file allegati (${files.map(f => f.name).join(', ')}) e INTEGRA le nuove informazioni, oggetti, armi, incantesimi, slot, azioni o aggiornamenti nella scheda attuale, mantenendo tutto ciò che già esiste a meno che i file non lo aggiornino esplicitamente.
+Se vengono aggiunti incantesimi o slot incantesimo, imposta "hasSpells": true.
+
+Restituisci ESCLUSIVAMENTE un oggetto JSON valido con questa struttura:
+{
+  "summary": "Breve sintesi in italiano delle novità integrate dai file",
+  "character": { ...oggetto character completo e aggiornato... }
+}`;
+
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: prompt },
+                                ...fileParts
+                            ]
+                        }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error?.message || 'Errore API Gemini');
+
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const parsed = JSON.parse(cleanJsonString(text));
+
+                if (!parsed.character) throw new Error('Risposta AI non valida');
+
+                character = parsed.character;
+                saveCharacter();
+                applySpeciesTheme(character.species || 'Umano');
+                renderAll();
+                const fileNamesLabel = files.length === 1 ? files[0].name : `${files.length} file (${files.map(f => f.name).join(', ')})`;
+                addHistoryEntry({
+                    type: 'ai',
+                    reason: `File implementati: ${fileNamesLabel}`,
+                    detail: parsed.summary || 'Scheda aggiornata con nuovi dati dai file.'
+                });
+                showToast(parsed.summary || 'Scheda aggiornata con i nuovi dati!', 'success');
+
+                pendingFile.implement = [];
+                document.getElementById('implement-file-input').value = '';
+                document.getElementById('implement-file-label').innerHTML =
+                    `Aggiungi file o <span class="text-accent underline">sfoglia</span>`;
+                switchTab('sheet');
+            } catch (err) {
+                console.error(err);
+                showToast(`Errore integrazione file: ${err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+            }
+        }
+
+        async function handleManualAIPrompt() {
+            const input = document.getElementById('ai-manual-prompt');
+            const userPrompt = input.value.trim();
+            if (!userPrompt) return;
+
+            const apiKey = getApiKey('settings');
+            if (!apiKey) {
+                showToast('Inserisci la tua chiave API in Impostazioni!', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-manual-ai');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Elaboro...`;
+            lucide.createIcons();
+
+            try {
+                const prompt = `Sei un assistente D&D 5e (2024). Ecco lo stato JSON attuale della scheda personaggio:
+${JSON.stringify(character)}
+
+Richiesta del giocatore: "${userPrompt}"
+
+Applica le modifiche richieste alla scheda (es. aggiorna PF, aggiungi/modifica armi o maestrie, consuma/recupera slot incantesimo, riposo lungo, cambia specie, ecc.) e restituisci ESCLUSIVAMENTE un JSON valido con due chiavi:
+{
+  "summary": "Breve frase in italiano che riassume cosa è cambiato",
+  "character": { ...intero oggetto character aggiornato mantenendo la stessa struttura... }
+}`;
+
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error?.message || 'Errore API Gemini');
+
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const parsed = JSON.parse(cleanJsonString(text));
+
+                if (parsed.character) {
+                    character = parsed.character;
+                    saveCharacter();
+                    applySpeciesTheme(character.species || 'Umano');
+                    renderAll();
+                    addHistoryEntry({ type: 'ai', reason: userPrompt, detail: parsed.summary || 'Scheda aggiornata.' });
+                    showToast(parsed.summary || 'Scheda aggiornata con successo!', 'success');
+                    input.value = '';
+                } else {
+                    throw new Error('Risposta AI non valida');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast(`Errore AI: ${err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+            }
+        }
+
+        /* =====================================================================
+           BACKUP, RESET E UTILITY
+           ===================================================================== */
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify({ character, historyLog }, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${(character?.name || 'scheda_dnd').toLowerCase().replace(/\s+/g, '_')}_backup.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON scaricato!', 'success');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    character = data.character || data;
+                    if (Array.isArray(data.historyLog)) historyLog = data.historyLog;
+                    saveCharacter();
+                    saveHistory();
+                    showAppScreen();
+                    showToast('Backup importato con successo!', 'success');
+                } catch {
+                    showToast('File JSON non valido.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function confirmClearHistory() {
+            openConfirmModal('Pulisci Storico', 'Vuoi eliminare tutta la cronologia dei tiri di dado e dei log AI?', () => {
+                historyLog = [];
+                saveHistory();
+                renderHistory();
+                showToast('Storico svuotato.', 'info');
+            });
+        }
+
+        function confirmFullReset() {
+            openConfirmModal('Reset Completo', 'Sei sicuro? Verranno eliminati personaggio, immagine e storico dal browser (la chiave API resterà salvata).', () => {
+                localStorage.removeItem(STORAGE_KEYS.CHARACTER);
+                localStorage.removeItem(STORAGE_KEYS.HISTORY);
+                localStorage.removeItem(STORAGE_KEYS.AVATAR);
+                character = null;
+                historyLog = [];
+                pendingFile.implement = [];
+                showOnboardingScreen();
+                showToast('App resettata.', 'info');
+            });
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+            document.getElementById('confirm-cancel').onclick = close;
+            document.getElementById('confirm-ok').onclick = () => { close(); onConfirm(); };
+        }
+
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            btn.innerHTML = `<i data-lucide="${isPass ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+            lucide.createIcons();
+        }
+
+        function showToast(htmlMsg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-100',
+                error: 'border-rose-500/40 bg-rose-950/90 text-rose-100',
+                warning: 'border-amber-500/40 bg-amber-950/90 text-amber-100',
+                info: 'border-accent-border bg-slate-900/95 text-gray-100'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto border ${colors[type]} backdrop-blur-md rounded-xl px-4 py-3 text-xs sm:text-sm shadow-xl animate-in`;
+            el.innerHTML = htmlMsg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-6px)';
+                el.style.transition = 'all 0.25s ease';
+                setTimeout(() => el.remove(), 260);
+            }, 3800);
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function cleanJsonString(str) {
+            return str.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        function escapeAttr(str) {
+            return String(str ?? '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
